@@ -27,14 +27,14 @@ log = logging.getLogger("designer")
 W, H = 1080, 1350
 M_ESQ, M_DIR, M_TOPO, M_BASE = 88, 108, 78, 70
 LARG_TEXTO = W - M_ESQ - M_DIR          # 884 px
-ALTURA_MAX_MANCHETE = 395
+ALTURA_MAX_MANCHETE = 470
 
 VERMELHO_MARCA = (218, 3, 21)           # #DA0315
 VERMELHO_PORTAL = (255, 31, 52)         # #FF1F34
 TINTA = (6, 7, 11)
 
 # escalonamento oficial da manchete (design-spec.md)
-ESCALA = [(50, 60, 1.12), (75, 54, 1.13), (100, 48, 1.15), (10_000, 42, 1.16)]
+ESCALA = [(50, 76, 1.10), (75, 68, 1.10), (100, 60, 1.12), (10_000, 52, 1.14)]
 
 
 # ======================================================================
@@ -283,17 +283,17 @@ def criar_arte(conta: Conta, post: Post, destino: Path) -> Path:
     d = ImageDraw.Draw(texto_layer)
 
     # assinatura
-    f_rod = _fonte(f_titulo, 15, 700)
+    f_rod = _fonte(f_titulo, 24, 700)
     rod_txt = v.get("rodape", conta["arroba"]).upper()
-    rod_h = 15
+    rod_h = 24
     y_rod = H - M_BASE - rod_h
-    d.rounded_rectangle((M_ESQ, y_rod + 6, M_ESQ + 44, y_rod + 10), radius=2, fill=acento + (255,))
-    _desenhar(d, (M_ESQ + 44 + 14, y_rod - 2), rod_txt, f_rod, (255, 255, 255, 189), 15 * 0.22)
+    d.rounded_rectangle((M_ESQ, y_rod + 10, M_ESQ + 44, y_rod + 14), radius=2, fill=acento + (255,))
+    _desenhar(d, (M_ESQ + 44 + 14, y_rod - 2), rod_txt, f_rod, (255, 255, 255, 230), 24 * 0.2)
     cred = post.pauta.get("credito_foto") if foto is not None else ""
     if cred:  # licença CC BY exige crédito visível
-        f_cred = _fonte(f_titulo, 13, 600)
+        f_cred = _fonte(f_titulo, 20, 700)
         t = f"FOTO: {cred.upper()}"
-        _desenhar(d, (W - M_DIR - _largura(t, f_cred, 1.3), y_rod), t, f_cred, (255, 255, 255, 140), 1.3)
+        _desenhar(d, (W - M_DIR - _largura(t, f_cred, 1.6), y_rod), t, f_cred, (255, 255, 255, 215), 1.6)
 
     # manchete
     manchete = post.titulo_arte.strip()
@@ -322,8 +322,8 @@ def criar_arte(conta: Conta, post: Post, destino: Path) -> Path:
     # editoria
     cat = post.pauta.get("categoria") or post.editoria
     cat = cat.upper()[:36]
-    y_kick = y_man - 18 - 24
-    f_kick = _fonte(f_titulo, 20, 700)
+    y_kick = y_man - 18 - 36
+    f_kick = _fonte(f_titulo, 28, 700)
     if variante == "urgente":
         f_urg = _fonte(f_titulo, 16, 800)
         pw = 12 + 8 + 8 + _largura("URGENTE", f_urg, 16 * 0.14) + 12
@@ -331,14 +331,14 @@ def criar_arte(conta: Conta, post: Post, destino: Path) -> Path:
         d.ellipse((M_ESQ + 12, y_kick + 8, M_ESQ + 20, y_kick + 16), fill=(255, 255, 255, 255))
         _desenhar(d, (M_ESQ + 28, y_kick + 2), "URGENTE", f_urg, (255, 255, 255, 255), 16 * 0.14)
         if cat:
-            _desenhar(d, (M_ESQ + pw + 14, y_kick), cat, f_kick, (255, 255, 255, 235), 20 * 0.15)
+            _desenhar(d, (M_ESQ + pw + 14, y_kick), cat, f_kick, (255, 255, 255, 235), 28 * 0.15)
     elif cat:
         glow = Image.new("RGBA", (W, H), (0, 0, 0, 0))
-        ImageDraw.Draw(glow).rounded_rectangle((M_ESQ, y_kick + 1, M_ESQ + 6, y_kick + 23), radius=3,
+        ImageDraw.Draw(glow).rounded_rectangle((M_ESQ, y_kick + 2, M_ESQ + 7, y_kick + 32), radius=3,
                                                fill=acento + (115,))
         sombra = Image.alpha_composite(sombra, glow.filter(ImageFilter.GaussianBlur(5)))
-        d.rounded_rectangle((M_ESQ, y_kick + 1, M_ESQ + 6, y_kick + 23), radius=3, fill=acento + (255,))
-        _desenhar(d, (M_ESQ + 18, y_kick), cat, f_kick, (255, 255, 255, 235), 20 * 0.15)
+        d.rounded_rectangle((M_ESQ, y_kick + 2, M_ESQ + 7, y_kick + 32), radius=3, fill=acento + (255,))
+        _desenhar(d, (M_ESQ + 20, y_kick), cat, f_kick, (255, 255, 255, 235), 28 * 0.15)
 
     base = Image.alpha_composite(base, sombra)
     base = Image.alpha_composite(base, texto_layer)
