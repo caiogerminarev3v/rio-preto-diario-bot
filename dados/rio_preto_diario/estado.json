@@ -1,11 +1,5 @@
 {
  "vistos": [
-  "0a2d00cd9157",
-  "f3b7846dc899",
-  "89f2db977bd4",
-  "adea92f75a1b",
-  "ceead41eaa06",
-  "0184c8183942",
   "366ac9e54516",
   "40f42799565f",
   "c4219b01fea0",
@@ -2999,10 +2993,16 @@
   "a3ddc962a9f8",
   "c8c97820d910",
   "63e80c3e26c5",
-  "1250f8e9ce05"
+  "1250f8e9ce05",
+  "92029aa61fa0",
+  "e0f0b9721afd",
+  "525e81822bb6",
+  "e19d7135fa9f",
+  "63a831db8c1d",
+  "8be8d5dc15fb"
  ],
  "titulos_recentes": [],
  "posts": {},
  "telegram_offset": 0,
- "ultima_coleta": "2026-12-10T11:27:57.914052-03:00"
+ "ultima_coleta": "2026-12-10T13:11:30.844365-03:00"
 }
