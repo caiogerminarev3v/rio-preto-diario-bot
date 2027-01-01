@@ -1,0 +1,127 @@
+name: Feliz Ano Novo (arte especial)
+
+# Arte especial de Feliz Ano Novo 2027.
+# publicar desmarcado = so previa. Marcado = publica no Instagram.
+
+on:
+  workflow_dispatch:
+    inputs:
+      publicar:
+        description: "PUBLICAR no Instagram (desmarcado = so previa)"
+        type: boolean
+        default: false
+
+concurrency:
+  group: redacao
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  ano-novo:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Configurar git
+        run: |
+          git config user.name  "redacao-bot"
+          git config user.email "redacao-bot@users.noreply.github.com"
+      - name: Gerar arte e publicar
+        env:
+          IG_TOKEN_RIO_PRETO_DIARIO: ${{ secrets.IG_TOKEN_RIO_PRETO_DIARIO }}
+          IG_USER_ID_RIO_PRETO_DIARIO: ${{ secrets.IG_USER_ID_RIO_PRETO_DIARIO }}
+          PUBLICAR: ${{ github.event.inputs.publicar }}
+        run: |
+          python - <<'PY'
+          import io, os
+          from datetime import datetime
+          from pathlib import Path
+          import requests
+          from PIL import Image, ImageChops as C, ImageDraw, ImageFilter
+          from rpd import config
+          from rpd.agentes import designer as D, publicador
+          from rpd.config import carregar_conta
+          from rpd.hospedagem import publicar_imagem
+          from rpd.modelos import Post
+          W, H = 1080, 1350
+          B = ImageFilter.GaussianBlur
+          A = Image.alpha_composite
+          R = D._gradiente_radial
+          r = requests.get("https://novopainel.riopreto.sp.gov.br/uploads/formato_portal_32_003b9d65c9.png", timeout=30, headers={"User-Agent": "Mozilla/5.0"})
+          r.raise_for_status()
+          src = Image.open(io.BytesIO(r.content)).convert("RGB")
+          assert src.size == (1280, 720), src.size
+          m = Image.new("L", (60, 60), 0)
+          ImageDraw.Draw(m).rectangle((2, 4, 57, 56), fill=255)
+          src.paste(src.crop((385, 55, 445, 115)), (310, 55), m.filter(B(4)))
+          S, CY, tr = 1.35, 432, -14
+          f = D._fonte(Path("assets/fonts/PlusJakartaSans.ttf"), 400, 800)
+          x0 = (W - sum(f.getlength(c) for c in "2027") - tr * 3) / 2
+          zx = x0 + f.getlength("2") + tr + f.getlength("0") / 2
+          big = src.resize((int(1280 * S), int(720 * S)), Image.LANCZOS)
+          w, h = big.size
+          ox, oy = round(zx - 645 * S), round(CY - 157 * S)
+          bg = Image.new("RGB", (W, H), (8, 9, 14))
+          bg.paste(big.crop((0, 0, w, 40)).resize((w, oy + 40), Image.BICUBIC).filter(B(25)), (ox, 0))
+          mk = Image.new("L", big.size, 255)
+          lg = Image.linear_gradient("L")
+          mk.paste(lg.resize((w, 40)), (0, 0))
+          mk.paste(lg.rotate(180).resize((w, 110)), (0, h - 110))
+          bg.paste(big.crop((0, h - 150, w, h)).resize((w, H - oy - h + 112)).filter(B(14)), (ox, oy + h - 112))
+          bg.paste(big, (ox, oy), mk)
+          warm = R((W, H), (zx, CY), (900, 900), [(0, .5), (.3, .26), (1, 0)], (255, 170, 70))
+          bg = C.screen(bg, A(Image.new("RGBA", (W, H), (0, 0, 0, 255)), warm).convert("RGB"))
+          bb = f.getbbox("0")
+          t = Image.new("L", (W, H), 0)
+          d = ImageDraw.Draw(t)
+          x = x0
+          for c in "2027":
+              d.text((x, CY - (bb[1] + bb[3]) / 2), c, font=f, fill=255)
+              x += f.getlength(c) + tr
+          dig = Image.new("RGBA", (W, H), (20, 25, 50, 0))
+          dig.putalpha(C.offset(t, 0, 8).filter(B(18)).point(lambda v: int(v * .45)))
+          dig = A(dig, R((W, H), (zx, CY), (210, 210), [(0, 1), (.35, .8), (.6, .35), (1, 0)], (255, 178, 72)))
+          dig = A(dig, R((W, H), (zx, CY), (120, 120), [(0, 1), (.28, .97), (.5, .55), (.75, .2), (1, 0)], (255, 250, 228)))
+          wh = Image.new("RGBA", (W, H), (255, 255, 255, 255))
+          wh.putalpha(t)
+          dig = A(dig, wh)
+          V, L = D._camada_vinheta, D._camada_logo
+          def vin():
+              v = V()
+              v.putalpha(v.getchannel("A").point(lambda q: int(q * .5)))
+              return v
+          def deg():
+              k = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+              k.alpha_composite(D._gradiente_vertical(H - 880, [(0, 0), (.25, .28), (.5, .66), (.75, .86), (1, .95)], (7, 8, 12), (5, 6, 9)), (0, 880))
+              return A(k, R((W, H), (0, H), (W * .7, H * .35), [(0, .3), (1, 0)], D.VERMELHO_MARCA))
+          D._baixar_foto = lambda u: bg
+          D._camada_vinheta, D._camada_degrade_inferior = vin, deg
+          D._camada_logo = lambda p: A(dig, L(p))
+          legenda = """✨ Feliz Ano Novo, Rio Preto!
+
+          Que 2027 chegue com saúde, paz, trabalho e muitas notícias boas para a nossa cidade.
+
+          Obrigado por estar com a gente. Vamos juntos em mais um ano, acompanhando tudo o que acontece em Rio Preto e no Brasil. ❤️
+
+          Qual é o seu maior desejo para 2027? Conta aqui nos comentários 👇
+
+          Imagem: Prefeitura de Rio Preto (com edição)
+
+          #RioPreto #SaoJoseDoRioPreto #RioPretoDiario #FelizAnoNovo #Feliz2027"""
+          conta = carregar_conta("rio_preto_diario")
+          post = Post(id="ano-novo", escopo="local", editoria="MANUAL", titulo_arte="Feliz Ano Novo, Rio Preto!", subtitulo_arte="", legenda=legenda, alt_text="", urgente=False, pauta={"imagem_url": "x", "categoria": "1º de janeiro", "foco": "50% 50%"}, criado_em="")
+          arq = config.RAIZ / "publicacoes" / "manual" / f"ano-novo-{datetime.now():%d%H%M%S}.jpg"
+          D.criar_arte(conta, post, arq)
+          url = publicar_imagem(arq, "manual")
+          print("Previa da arte:", url)
+          if os.environ.get("PUBLICAR") == "true":
+              print("PUBLICADO no Instagram: id", publicador.publicar(conta, url, legenda, "Represa de Rio Preto com o sol dentro do zero de 2027 e o texto Feliz Ano Novo, Rio Preto!"))
+          else:
+              print("So previa: nada foi publicado.")
+          PY
